@@ -1,0 +1,14 @@
+{% extends "summarizer/base.html" %}
+{% block title %}Processing Failed · PaperDigest{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <div class="card border-danger"><div class="card-body">
+    <h1 class="h4">Processing failed</h1>
+    <p>{{ paper.error_message|default:"The paper could not be processed." }}</p>
+    <form method="post" action="{% url 'summarizer:reprocess' paper.id %}" class="d-inline">
+      {% csrf_token %}<button class="btn btn-primary" type="submit">Retry processing</button>
+    </form>
+    <a class="btn btn-outline-primary" href="{% url 'summarizer:home' %}">Return home</a>
+  </div></div>
+</div></div>
+{% endblock %}

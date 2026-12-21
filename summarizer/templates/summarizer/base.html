@@ -1,0 +1,20 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PaperDigest{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'summarizer/vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'summarizer/css/style.css' %}">
+</head>
+<body>
+  {% include "summarizer/includes/navbar.html" %}
+  {% include "summarizer/includes/messages.html" %}
+  <main class="container-fluid px-lg-4 py-4">{% block content %}{% endblock %}</main>
+  {% include "summarizer/includes/footer.html" %}
+  <script src="{% static 'summarizer/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'summarizer/js/main.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

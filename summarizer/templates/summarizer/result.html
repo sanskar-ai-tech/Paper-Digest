@@ -1,0 +1,85 @@
+{% extends "summarizer/base.html" %}
+{% load static %}
+{% block title %}{{ paper.title }} · PaperDigest{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <aside class="col-lg-3">
+    <div class="card sticky-sidebar">
+      <div class="card-body">
+        <h2 class="h6">Section Outline</h2>
+        <nav class="nav flex-column section-nav">
+          {% for section in paper.sections.all %}
+          <a class="nav-link" href="#section-{{ section.order }}">{{ section.name }}</a>
+          {% endfor %}
+        </nav>
+        <hr>
+        <h2 class="h6">Actions</h2>
+        <div class="d-grid gap-2">
+          <a class="btn btn-outline-primary btn-sm" href="{% url 'summarizer:download' paper.id %}?format=pdf">Download PDF</a>
+          <a class="btn btn-outline-primary btn-sm" href="{% url 'summarizer:download' paper.id %}?format=txt">Download TXT</a>
+          <a class="btn btn-outline-primary btn-sm" href="{% url 'summarizer:download' paper.id %}?format=markdown">Download Markdown</a>
+          <button id="copy-summary" class="btn btn-outline-secondary btn-sm" type="button">Copy Summary</button>
+          <form method="post" action="{% url 'summarizer:reprocess' paper.id %}">
+            {% csrf_token %}<button class="btn btn-outline-secondary btn-sm w-100" type="submit">Reprocess PDF</button>
+          </form>
+          <form method="post" action="{% url 'summarizer:delete' paper.id %}">
+            {% csrf_token %}<button class="btn btn-outline-danger btn-sm w-100" type="submit" onclick="return confirm('Delete this paper?')">Delete Paper</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <article class="col-lg-9">
+    <header class="paper-header card mb-3"><div class="card-body">
+      <h1 class="h3">{{ paper.title }}</h1>
+      <p class="mb-1">{{ paper.authors|default:"Authors not explicitly specified" }}{% if paper.publication_year %} · {{ paper.publication_year }}{% endif %}</p>
+      <div class="text-muted small">{{ paper.page_count }} pages · {{ paper.word_count }} words · {{ summary.processing_time|floatformat:2 }} seconds · {{ summary.summary_length_setting|title }} summary</div>
+    </div></header>
+    {% include "summarizer/includes/summary_card.html" with card_id="tldr" title="TL;DR" text=summary.tldr %}
+    {% include "summarizer/includes/summary_card.html" with card_id="problem" title="Problem and Motivation" text=summary.problem %}
+    {% include "summarizer/includes/summary_card.html" with card_id="method" title="Proposed Method" text=summary.method %}
+    {% include "summarizer/includes/summary_card.html" with card_id="dataset" title="Dataset and Experimental Setup" text=summary.dataset_setup %}
+    {% include "summarizer/includes/summary_card.html" with card_id="results" title="Key Results" text=summary.results %}
+    {% include "summarizer/includes/summary_card.html" with card_id="limitations" title="Limitations and Future Work" text=summary.limitations %}
+    {% include "summarizer/includes/summary_card.html" with card_id="conclusion" title="Conclusion" text=summary.conclusion %}
+
+    <section class="card mb-3"><div class="card-body">
+      <h2 class="h5">Keywords</h2>
+      {% for keyword in summary.keywords %}<span class="badge rounded-pill keyword-chip">{{ keyword }}</span>{% empty %}<span class="text-muted">No keywords extracted.</span>{% endfor %}
+    </div></section>
+
+    <section class="card mb-3"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Source View</h2>
+        <button id="source-toggle" class="btn btn-sm btn-outline-primary" type="button" aria-expanded="false">Show Original Sources</button>
+      </div>
+      <div id="source-content" class="source-content d-none mt-3">
+        {% for section in paper.sections.all %}
+        <section id="section-{{ section.order }}" class="source-section">
+          <h3 class="h6">{{ section.name }}</h3>
+          <p class="source-text">{{ section.text }}</p>
+          {% for sentence in summary.sentences.all %}
+            {% if sentence.section_name == section.name %}
+              <span class="summary-sentence d-none">{{ sentence.sentence_text }}</span>
+            {% endif %}
+          {% endfor %}
+        </section>
+        {% endfor %}
+      </div>
+    </div></section>
+
+    <section class="card mb-3"><div class="card-body">
+      <h2 class="h5">Quality Estimate</h2>
+      <p class="small text-muted">ROUGE measures lexical similarity with the abstract, not factual accuracy or overall quality.</p>
+      {% if paper.summary.rouge_1 %}
+      <div class="row g-3">
+        <div class="col-md-4"><strong>ROUGE-1 F1</strong><div class="progress"><div class="progress-bar" style="width:{{ summary.rouge_1.f1|floatformat:2 }}%">{{ summary.rouge_1.f1|floatformat:3 }}</div></div></div>
+        <div class="col-md-4"><strong>ROUGE-2 F1</strong><div class="progress"><div class="progress-bar" style="width:{{ summary.rouge_2.f1|floatformat:2 }}%">{{ summary.rouge_2.f1|floatformat:3 }}</div></div></div>
+        <div class="col-md-4"><strong>ROUGE-L F1</strong><div class="progress"><div class="progress-bar" style="width:{{ summary.rouge_l.f1|floatformat:2 }}%">{{ summary.rouge_l.f1|floatformat:3 }}</div></div></div>
+      </div>
+      {% else %}<p>ROUGE evaluation unavailable because the paper does not contain an extractable abstract.</p>{% endif %}
+    </div></section>
+  </article>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'summarizer/js/result.js' %}"></script>{% endblock %}

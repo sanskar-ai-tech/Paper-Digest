@@ -1,0 +1,40 @@
+{% extends "summarizer/base.html" %}
+{% load static %}
+{% block title %}Upload Paper · PaperDigest{% endblock %}
+{% block content %}
+<section class="hero text-center py-5">
+  <h1 class="display-5 fw-bold">Understand Research Papers Faster.</h1>
+  <p class="lead mx-auto max-copy">Turn lengthy academic research papers into structured, meaningful summaries using offline NLP algorithms.</p>
+</section>
+<section class="row justify-content-center">
+  <div class="col-xl-8">
+    <form id="upload-form" method="post" action="{% url 'summarizer:upload' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div id="drop-area" class="drop-area text-center">
+        <div class="mb-2 fw-semibold">Drag and drop a PDF here</div>
+        <label class="btn btn-primary" for="id_pdf_file">Browse PDF</label>
+        {{ form.pdf_file }}
+        <div id="file-name" class="small text-muted mt-2">No file selected</div>
+      </div>
+      <div class="row align-items-end g-3 mt-3">
+        <div class="col-md-8">
+          <label class="form-label" for="id_summary_length">Summary length</label>
+          {{ form.summary_length }}
+        </div>
+        <div class="col-md-4 d-grid">
+          <button id="upload-submit" class="btn btn-primary" type="submit">Upload and Summarize</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+<section class="py-5">
+  <h2 class="h4 text-center mb-4">How It Works</h2>
+  <div class="row g-4">
+    <div class="col-md-4"><div class="card h-100"><div class="card-body"><span class="step-number">1</span><h3 class="h5">Upload</h3><p>Upload your research paper.</p></div></div></div>
+    <div class="col-md-4"><div class="card h-100"><div class="card-body"><span class="step-number">2</span><h3 class="h5">Analyse</h3><p>Process it using local extractive NLP algorithms.</p></div></div></div>
+    <div class="col-md-4"><div class="card h-100"><div class="card-body"><span class="step-number">3</span><h3 class="h5">Review</h3><p>Get a structured summary with source tracing.</p></div></div></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'summarizer/js/upload.js' %}"></script>{% endblock %}

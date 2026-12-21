@@ -1,0 +1,15 @@
+<nav class="navbar navbar-expand-lg sticky-top border-bottom">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="{% url 'summarizer:home' %}">PaperDigest</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="{% url 'summarizer:home' %}">Upload Paper</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'summarizer:history' %}">History</a></li>
+      </ul>
+      <button id="theme-toggle" class="btn btn-outline-secondary btn-sm" type="button">Toggle theme</button>
+    </div>
+  </div>
+</nav>

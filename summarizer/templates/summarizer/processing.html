@@ -1,0 +1,29 @@
+{% extends "summarizer/base.html" %}
+{% load static %}
+{% block title %}Processing · PaperDigest{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body p-4">
+        <h1 class="h4">{{ paper.title }}</h1>
+        <p id="status-label" class="text-muted">{{ paper.status|title }}</p>
+        <div class="progress mb-3" role="progressbar" aria-label="Processing progress">
+          <div id="progress-bar" class="progress-bar" style="width: {{ paper.progress_percent }}%">{{ paper.progress_percent }}%</div>
+        </div>
+        <p id="current-step" class="fw-semibold">{{ paper.current_step|default:"Initializing" }}</p>
+        <div id="processing-error" class="alert alert-danger d-none"></div>
+        <ol class="step-list">
+          <li>Extracting PDF</li><li>Cleaning document</li><li>Detecting sections</li>
+          <li>Preprocessing sentences</li><li>Calculating TF-IDF</li>
+          <li>Building TextRank graph</li><li>Scoring sentences</li>
+          <li>Extracting keywords</li><li>Removing redundancy</li>
+          <li>Building structured summary</li><li>Evaluating summary</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+<script id="processing-config" type="application/json">{"statusUrl":"{% url 'summarizer:status' paper.id %}","resultUrl":"{% url 'summarizer:result' paper.id %}","homeUrl":"{% url 'summarizer:home' %}"}</script>
+{% endblock %}
+{% block scripts %}<script src="{% static 'summarizer/js/processing.js' %}"></script>{% endblock %}

@@ -1,0 +1,28 @@
+:root { --app-bg:#f6f8fb; --app-text:#1f2937; --card-bg:#fff; --border:#dde3ea; --accent:#3157a4; --muted:#667085; }
+html[data-theme="dark"] { --app-bg:#111827; --app-text:#e5e7eb; --card-bg:#1f2937; --border:#374151; --accent:#8aa8ff; --muted:#adb5c2; }
+body { background:var(--app-bg); color:var(--app-text); }
+.navbar,.card,.table,.footer,footer { background-color:var(--card-bg); color:var(--app-text); border-color:var(--border)!important; }
+.navbar { background:var(--card-bg); }
+.navbar-brand,.nav-link { color:var(--app-text)!important; }
+.card { border:1px solid var(--border); box-shadow:0 4px 18px rgba(31,41,55,.05); }
+.hero { max-width:850px; margin:auto; }
+.max-copy { max-width:700px; color:var(--muted); }
+.drop-area { border:2px dashed var(--border); border-radius:12px; background:var(--card-bg); padding:44px 20px; }
+.drop-area.dragging { border-color:var(--accent); background:rgba(49,87,164,.05); }
+#id_pdf_file { display:block; margin:12px auto 0; max-width:360px; }
+.step-number { display:inline-grid; place-items:center; width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;margin-bottom:12px; }
+.sticky-sidebar { position:sticky; top:84px; }
+.keyword-chip { background:#e9efff;color:#24478d;margin:3px;font-size:.85rem; }
+html[data-theme="dark"] .keyword-chip { background:#334155;color:#dbeafe; }
+.source-content { max-height:520px; overflow:auto; }
+.source-section { border-top:1px solid var(--border); padding-top:14px; margin-top:14px; }
+.source-text { white-space:pre-wrap; line-break:anywhere; }
+mark { background:#ffe58a;color:#1f2937;border-radius:2px;padding:1px 2px; }
+.status-done { background:#198754; } .status-processing,.status-pending { background:#b7791f; } .status-failed { background:#dc3545; }
+.step-list { columns:2; padding-left:1.25rem; }
+.summary-card { scroll-margin-top:90px; }
+.form-control,.form-select { background:var(--card-bg); color:var(--app-text); border-color:var(--border); }
+.table { --bs-table-bg:var(--card-bg); --bs-table-color:var(--app-text); --bs-table-border-color:var(--border); }
+.progress { background:#e9ecef; height:12px; }
+.progress-bar { background:var(--accent); }
+@media (max-width:768px){ .sticky-sidebar{position:static}.step-list{columns:1}.hero{padding:2rem 0!important}.drop-area{padding:28px 12px} }
