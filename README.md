@@ -127,31 +127,20 @@ The application makes no runtime API calls and does not download NLP models. NLT
 
 ## Screenshots
 
-Screenshots can be captured after running the application:
+The screenshots below show the main PaperDigest workflow:
 
-- Home and upload interface
+### Home and upload
 
-![PaperDigest home page with a PDF upload drop zone, upload controls, and academic paper summarization interface][defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/3380f3d5-b566-4f8e-afd8-96c09ddd9f30.png]
+![PaperDigest home page with the PDF upload interface](image.png)
 
+### Processing
 
-- Processing page
+![PaperDigest paper processing page](image-1.png)
 
-![PaperDigest processing page][defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/80118875-6b30-432d-9538-bec5406f1240.png]
+### Summary results
 
+![PaperDigest summary results dashboard](image-2.png)
 
-- Result dashboard
+### History
 
-![Result Page][defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/52f4f761-bf17-46c0-9dd8-e997a9c57402.png]
-
-
-- History page
-
-![History Page][defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/affe0724-5ab7-4099-8382-795b253d6dfc.png]
-
-
-
-
-[defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/3380f3d5-b566-4f8e-afd8-96c09ddd9f30.png]: image.png
-[defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/80118875-6b30-432d-9538-bec5406f1240.png]: image-1.png
-[defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/52f4f761-bf17-46c0-9dd8-e997a9c57402.png]: image-2.png
-[def]: image-3.png
+![PaperDigest document history page](image-3.png)
