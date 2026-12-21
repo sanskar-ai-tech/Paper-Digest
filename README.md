@@ -136,19 +136,22 @@ Screenshots can be captured after running the application:
 
 - Processing page
 
-![Dark PaperDigest processing page showing a centered Attention all you need status panel with a 15 percent progress bar and a list of extraction, text cleaning, section detection, TF-IDF, TextRank, scoring, keyword extraction, redundancy removal, summary building, and evaluation steps; the surrounding application header displays PaperDigest, Upload Paper, History, and Toggle theme](image-1.png)
+![PaperDigest processing page][defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/80118875-6b30-432d-9538-bec5406f1240.png]
 
 
 - Result dashboard
 
-![alt text](image-2.png)
+![Result Page][defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/52f4f761-bf17-46c0-9dd8-e997a9c57402.png]
 
 
 - History page
 
-![alt text](image-3.png)
+![History Page][defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/affe0724-5ab7-4099-8382-795b253d6dfc.png]
 
 
 
 
-[defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/3380f3d5-b566-4f8e-afd8-96c09ddd9f30.png]: i
+[defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/3380f3d5-b566-4f8e-afd8-96c09ddd9f30.png]: image.png
+[defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/80118875-6b30-432d-9538-bec5406f1240.png]: image-1.png
+[defhttps://github.com/sanskar-ai-tech/Paper-Digest/blob/main/52f4f761-bf17-46c0-9dd8-e997a9c57402.png]: image-2.png
+[def]: image-3.png
