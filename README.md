@@ -130,7 +130,22 @@ The application makes no runtime API calls and does not download NLP models. NLT
 Screenshots can be captured after running the application:
 
 - Home and upload interface
+
+![alt text](image.png)
+
+
 - Processing page
+
+![alt text](image-1.png)
+
+
 - Result dashboard
-- Source view
+
+![alt text](image-2.png)
+
+
 - History page
+
+![alt text](image-3.png)
+
+
