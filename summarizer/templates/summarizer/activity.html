@@ -1,0 +1,49 @@
+{% extends "summarizer/base.html" %}
+{% block title %}Recent Activity · ResearchIQ{% endblock %}
+{% block content %}
+<header class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <span class="eyebrow">Audit Trail</span>
+    <h1 class="h2 mt-1 mb-1">Recent Activity</h1>
+    <p class="text-muted mb-0">Chronological feed derived from real uploads, completed analyses, failures, and created collections.</p>
+  </div>
+  <div class="view-toggle-group" role="group" aria-label="Filter activity events">
+    <a class="view-toggle-btn{% if not event_filter %} active{% endif %}" href="{% url 'summarizer:activity' %}">All</a>
+    <a class="view-toggle-btn{% if event_filter == 'upload' %} active{% endif %}" href="{% url 'summarizer:activity' %}?type=upload">Uploads</a>
+    <a class="view-toggle-btn{% if event_filter == 'summary' %} active{% endif %}" href="{% url 'summarizer:activity' %}?type=summary">Summaries</a>
+    <a class="view-toggle-btn{% if event_filter == 'collection' %} active{% endif %}" href="{% url 'summarizer:activity' %}?type=collection">Collections</a>
+    <a class="view-toggle-btn{% if event_filter == 'failed' %} active{% endif %}" href="{% url 'summarizer:activity' %}?type=failed">Errors</a>
+  </div>
+</header>
+
+<section class="surface-card">
+  {% if events %}
+  <div class="activity-timeline">
+    {% for event in events %}
+    <div class="activity-item">
+      <span class="activity-dot is-{{ event.kind }}" aria-hidden="true">
+        {% if event.kind == "summary" %}✓{% elif event.kind == "failed" %}!{% elif event.kind == "collection" %}#{% else %}↑{% endif %}
+      </span>
+      <div class="activity-body">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="activity-title" href="{{ event.url }}">{{ event.title }}</a>
+          <span class="tag-chip">{{ event.meta }}</span>
+        </div>
+        <p class="activity-sub">{{ event.subtitle }}</p>
+      </div>
+      <div class="text-end flex-shrink-0">
+        <div class="activity-time font-mono">{{ event.timestamp|date:"M j, Y H:i" }}</div>
+        <div class="text-subtle" style="font-size:0.68rem;">{{ event.timestamp|timesince|truncatewords:2 }} ago</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="history-empty-state">
+    <h2 class="h5">No activity matching this filter</h2>
+    <p class="small text-muted mb-3">Upload a paper or create a collection to start tracking activity.</p>
+    <a class="btn btn-primary btn-sm" href="{% url 'summarizer:upload' %}">Upload Paper</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

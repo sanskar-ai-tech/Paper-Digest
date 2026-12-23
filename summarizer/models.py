@@ -28,6 +28,7 @@ class Section(models.Model):
     text = models.TextField()
     word_count = models.PositiveIntegerField(default=0)
     original_heading = models.CharField(max_length=255, blank=True, default="")
+    source_start = models.PositiveIntegerField(null=True, blank=True)
     class Meta:
         ordering = ["order"]
         unique_together = ("paper", "order")
@@ -61,3 +62,18 @@ class SummarySentence(models.Model):
     page_number = models.PositiveIntegerField(null=True, blank=True)
     char_start = models.PositiveIntegerField(null=True, blank=True)
     char_end = models.PositiveIntegerField(null=True, blank=True)
+
+class Collection(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=120)
+    description = models.TextField(blank=True, default="")
+    color = models.CharField(max_length=24, default="violet")
+    papers = models.ManyToManyField(Paper, blank=True, related_name="collections")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "name"]
+
+    def __str__(self):
+        return self.name

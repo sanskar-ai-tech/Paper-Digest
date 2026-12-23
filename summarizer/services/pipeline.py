@@ -97,6 +97,7 @@ def run_pipeline(paper_id, length="MEDIUM"):
                     order=section["order"], text=section["text"],
                     word_count=section["word_count"],
                     original_heading=section["original_heading"],
+                    source_start=section["source_information"].get("char_start"),
                 )
             Summary.objects.filter(paper=paper).delete()
             summary = Summary.objects.create(
@@ -133,8 +134,7 @@ def run_pipeline(paper_id, length="MEDIUM"):
         logger.exception("Paper processing failed")
         paper.status = "FAILED"
         paper.progress_percent = 0
-        paper.current_step = "Failed"
         paper.error_message = str(exc)
-        paper.save(update_fields=["status", "progress_percent", "current_step", "error_message"])
+        paper.save(update_fields=["status", "progress_percent", "error_message"])
         close_old_connections()
         return paper

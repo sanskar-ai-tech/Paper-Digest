@@ -1,9 +1,13 @@
-{% if messages %}
-<div class="container mt-3">
+<div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="true">
   {% for message in messages %}
-  <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
-    {{ message }} <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  <div class="toast {% if message.tags == 'error' %}border-danger{% elif message.tags == 'success' %}border-success{% endif %}"
+       role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}"
+       data-bs-autohide="true" data-bs-delay="5500">
+    <div class="d-flex align-items-center">
+      <div class="toast-body small fw-medium">{{ message }}</div>
+      <button type="button" class="btn-close me-2 m-auto"
+              data-bs-dismiss="toast" aria-label="Dismiss notification"></button>
+    </div>
   </div>
   {% endfor %}
 </div>
-{% endif %}

@@ -1,4 +1,5 @@
 from io import BytesIO
+import re
 
 import pytest
 from django.core.files.base import ContentFile
@@ -69,8 +70,28 @@ def test_pipeline_persists_metadata_and_complete_summary(client, tmp_path):
         assert summary.rouge_1 is not None
         stored_sentences = SummarySentence.objects.filter(summary=summary)
         assert stored_sentences.exists()
-        assert all(sentence.sentence_text in processed.raw_text for sentence in stored_sentences)
+        for sentence in stored_sentences:
+            assert sentence.char_start is not None
+            assert sentence.char_end is not None
+            source = processed.raw_text[sentence.char_start:sentence.char_end]
+            assert re.sub(r"\s+", " ", source).strip() == sentence.sentence_text
         response = client.get(reverse("summarizer:result", args=[processed.id]))
         assert response.status_code == 200
         assert b"Offline Graph Neural Network Summarization" in response.content
         assert b"Alice Researcher and Bob Scientist" in response.content
+        assert b"Quick Summary" in response.content
+        assert b"TL;DR" not in response.content
+
+
+@pytest.mark.django_db
+def test_pipeline_failure_preserves_the_stage_for_processing_checklist():
+    paper = Paper.objects.create(
+        original_filename="missing.pdf",
+        title="Missing PDF",
+        status="PENDING",
+    )
+
+    processed = run_pipeline(paper.id)
+
+    assert processed.status == "FAILED"
+    assert processed.current_step == "Initializing"

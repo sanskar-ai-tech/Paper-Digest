@@ -8,7 +8,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 
 FIELDS = (
-    ("TL;DR", "tldr"),
+    ("Quick Summary", "tldr"),
     ("Problem and Motivation", "problem"),
     ("Proposed Method", "method"),
     ("Dataset and Experimental Setup", "dataset_setup"),

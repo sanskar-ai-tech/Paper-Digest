@@ -1,20 +1,39 @@
 {% load static %}
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}PaperDigest{% endblock %}</title>
+  <title>{% block title %}ResearchIQ — AI-Powered Research Intelligence{% endblock %}</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("paperdigest-theme") || "dark";
+      document.documentElement.dataset.theme = saved;
+      document.documentElement.dataset.bsTheme = saved;
+    })();
+  </script>
   <link rel="stylesheet" href="{% static 'summarizer/vendor/bootstrap/css/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'summarizer/css/style.css' %}">
 </head>
 <body>
-  {% include "summarizer/includes/navbar.html" %}
-  {% include "summarizer/includes/messages.html" %}
-  <main class="container-fluid px-lg-4 py-4">{% block content %}{% endblock %}</main>
-  {% include "summarizer/includes/footer.html" %}
+  <div id="app-shell" class="app-shell">
+    {% include "summarizer/includes/sidebar.html" %}
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+    <div class="app-main">
+      {% include "summarizer/includes/topbar.html" %}
+      {% include "summarizer/includes/messages.html" %}
+      <main class="app-content">
+        {% block content %}{% endblock %}
+      </main>
+      {% include "summarizer/includes/footer.html" %}
+    </div>
+  </div>
+  {% include "summarizer/includes/command_palette.html" %}
+  {% include "summarizer/includes/help_modal.html" %}
+  {% include "summarizer/includes/delete_modal.html" %}
   <script src="{% static 'summarizer/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
   <script src="{% static 'summarizer/js/main.js' %}"></script>
+  <script src="{% static 'summarizer/js/delete-confirm.js' %}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

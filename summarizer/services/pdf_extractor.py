@@ -3,6 +3,8 @@ from pathlib import Path
 from typing import Dict, List, Optional
 import pdfplumber
 
+PDF_X_TOLERANCE = 0.1
+
 
 def _column_boundary(words: List[Dict], page_width: float, page_height: float) -> Optional[float]:
     """Return a gutter boundary only when the page has a real vertical whitespace gap."""
@@ -51,33 +53,68 @@ def _column_boundary(words: List[Dict], page_width: float, page_height: float) -
     return page_left + best_bin * bin_width
 
 
-def _words_as_lines(words: List[Dict]) -> str:
-    """Group positioned PDF words into readable text lines."""
+def _word_lines(words: List[Dict]) -> List[List[Dict]]:
+    """Group positioned PDF words into physical text lines."""
     rows = []
     for word in sorted(words, key=lambda item: (item["top"], item["x0"])):
         if not rows or abs(rows[-1][0] - word["top"]) > 3:
             rows.append((word["top"], [word]))
         else:
             rows[-1][1].append(word)
-    return "\n".join(
-        " ".join(word["text"] for word in sorted(row, key=lambda item: item["x0"]))
-        for _, row in rows
-    )
+    return [sorted(row, key=lambda item: item["x0"]) for _, row in rows]
+
+
+def _line_text(rows: List[List[Dict]]) -> str:
+    return "\n".join(" ".join(word["text"] for word in row) for row in rows)
 
 
 def _extract_column_order(page) -> str:
-    words = page.extract_words(x_tolerance=2, y_tolerance=3)
+    words = page.extract_words(x_tolerance=PDF_X_TOLERANCE, y_tolerance=3)
     if not words:
         return ""
     boundary = _column_boundary(words, page.width, page.height)
     if boundary is None:
-        return page.extract_text(layout=False) or ""
+        return page.extract_text(layout=False, x_tolerance=PDF_X_TOLERANCE) or ""
 
-    left_words = [word for word in words if word["x1"] < boundary]
-    right_words = [word for word in words if word["x0"] > boundary]
-    left_text = _words_as_lines(left_words)
-    right_text = _words_as_lines(right_words)
-    return "\n".join(part for part in (left_text, right_text) if part)
+    content_width = max(word["x1"] for word in words) - min(word["x0"] for word in words)
+    blocks = []
+    column_rows = []
+    for row in _word_lines(words):
+        row_left = min(word["x0"] for word in row)
+        row_right = max(word["x1"] for word in row)
+        spans_gutter = row_left < boundary and row_right > boundary
+        largest_gap = max(
+            (following["x0"] - previous["x1"]
+             for previous, following in zip(row, row[1:])),
+            default=0,
+        )
+        crosses_gutter = any(word["x0"] < boundary < word["x1"] for word in row)
+        is_full_width = (
+            spans_gutter
+            and (
+                crosses_gutter
+                or (
+                    row_right - row_left >= content_width * 0.30
+                    and largest_gap < page.width * 0.035
+                )
+            )
+        )
+        if is_full_width:
+            if column_rows:
+                left = [word for line in column_rows for word in line if word["x1"] < boundary]
+                right = [word for line in column_rows for word in line if word["x0"] > boundary]
+                blocks.extend(part for part in (_line_text(_word_lines(left)),
+                                                  _line_text(_word_lines(right))) if part)
+                column_rows = []
+            blocks.append(" ".join(word["text"] for word in row))
+        else:
+            column_rows.append(row)
+    if column_rows:
+        left = [word for line in column_rows for word in line if word["x1"] < boundary]
+        right = [word for line in column_rows for word in line if word["x0"] > boundary]
+        blocks.extend(part for part in (_line_text(_word_lines(left)),
+                                        _line_text(_word_lines(right))) if part)
+    return "\n".join(blocks)
 
 
 def extract_pdf(pdf_path: str) -> Dict:
@@ -94,9 +131,9 @@ def extract_pdf(pdf_path: str) -> Dict:
             for page_number, page in enumerate(pdf.pages, 1):
                 text = _extract_column_order(page)
                 if not text.strip():
-                    text = page.extract_text() or ""
+                    text = page.extract_text(x_tolerance=PDF_X_TOLERANCE) or ""
                 result["pages"].append({"page_number": page_number, "text": text,
-                                        "words": page.extract_words(),
+                                        "words": page.extract_words(x_tolerance=PDF_X_TOLERANCE),
                                         "chars": page.chars,
                                         "width": page.width,
                                         "height": page.height})

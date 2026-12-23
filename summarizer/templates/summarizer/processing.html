@@ -1,29 +1,52 @@
 {% extends "summarizer/base.html" %}
 {% load static %}
-{% block title %}Processing · PaperDigest{% endblock %}
+{% block title %}Processing · {{ paper.title }} · ResearchIQ{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-lg-8">
-    <div class="card">
-      <div class="card-body p-4">
-        <h1 class="h4">{{ paper.title }}</h1>
-        <p id="status-label" class="text-muted">{{ paper.status|title }}</p>
-        <div class="progress mb-3" role="progressbar" aria-label="Processing progress">
-          <div id="progress-bar" class="progress-bar" style="width: {{ paper.progress_percent }}%">{{ paper.progress_percent }}%</div>
-        </div>
-        <p id="current-step" class="fw-semibold">{{ paper.current_step|default:"Initializing" }}</p>
-        <div id="processing-error" class="alert alert-danger d-none"></div>
-        <ol class="step-list">
-          <li>Extracting PDF</li><li>Cleaning document</li><li>Detecting sections</li>
-          <li>Preprocessing sentences</li><li>Calculating TF-IDF</li>
-          <li>Building TextRank graph</li><li>Scoring sentences</li>
-          <li>Extracting keywords</li><li>Removing redundancy</li>
-          <li>Building structured summary</li><li>Evaluating summary</li>
-        </ol>
+<div class="processing-shell">
+  <div id="processing-view" class="surface-card p-4"
+       data-status="{{ paper.status }}" data-current-step="{{ paper.current_step }}">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+      <div class="min-w-0">
+        <span class="eyebrow">Live Analysis Pipeline</span>
+        <h1 class="h4 mt-1 mb-1 text-break">{{ paper.title }}</h1>
+        <p class="small text-muted mb-0">
+          Status: <strong id="status-label" aria-live="polite">{{ paper.status|title }}</strong>
+          · Elapsed time: <time id="elapsed-time" class="font-mono">00:00</time>
+        </p>
       </div>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'summarizer:history' %}">Back to Library</a>
     </div>
+
+    <div class="progress mb-2" style="height:12px;" role="progressbar" aria-label="Processing progress"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ paper.progress_percent }}">
+      <div id="progress-bar" class="progress-bar" style="width: {{ paper.progress_percent }}%">{{ paper.progress_percent }}%</div>
+    </div>
+    <p class="small text-muted mb-3">
+      Current stage: <strong id="current-step" class="text-body" aria-live="polite">{{ paper.current_step|default:"Initializing" }}</strong>
+    </p>
+
+    <div id="processing-error" class="alert alert-danger{% if paper.status != 'FAILED' %} d-none{% endif %}" role="alert">{{ paper.error_message }}</div>
+    <form id="retry-form" class="mb-3{% if paper.status != 'FAILED' %} d-none{% endif %}"
+          method="post" action="{% url 'summarizer:reprocess' paper.id %}">
+      {% csrf_token %}
+      <button id="retry-processing" class="btn btn-outline-danger btn-sm" type="submit">Retry processing</button>
+    </form>
+
+    <ol id="processing-steps" class="processing-steps" aria-label="Processing checklist">
+      <li class="processing-step" data-step="Initializing" data-state="pending"><span class="step-indicator" aria-hidden="true">○</span><span class="step-label">Initializing</span><span class="step-state">Pending</span></li>
+      <li class="processing-step" data-step="Extracting PDF" data-state="pending"><span class="step-indicator" aria-hidden="true">○</span><span class="step-label">Extracting PDF</span><span class="step-state">Pending</span></li>
+      <li class="processing-step" data-step="Cleaning document" data-state="pending"><span class="step-indicator" aria-hidden="true">○</span><span class="step-label">Cleaning document</span><span class="step-state">Pending</span></li>
+      <li class="processing-step" data-step="Extracting metadata and detecting sections" data-state="pending"><span class="step-indicator" aria-hidden="true">○</span><span class="step-label">Detecting metadata and sections</span><span class="step-state">Pending</span></li>
+      <li class="processing-step" data-step="Preprocessing sentences" data-state="pending"><span class="step-indicator" aria-hidden="true">○</span><span class="step-label">Preprocessing sentences</span><span class="step-state">Pending</span></li>
+      <li class="processing-step" data-step="Calculating TF-IDF" data-state="pending"><span class="step-indicator" aria-hidden="true">○</span><span class="step-label">Calculating TF-IDF</span><span class="step-state">Pending</span></li>
+      <li class="processing-step" data-step="Building TextRank graph" data-state="pending"><span class="step-indicator" aria-hidden="true">○</span><span class="step-label">Building TextRank graph</span><span class="step-state">Pending</span></li>
+      <li class="processing-step" data-step="Scoring sentences" data-state="pending"><span class="step-indicator" aria-hidden="true">○</span><span class="step-label">Scoring sentences</span><span class="step-state">Pending</span></li>
+      <li class="processing-step" data-step="Extracting keywords and removing redundancy" data-state="pending"><span class="step-indicator" aria-hidden="true">○</span><span class="step-label">Extracting keywords and removing redundancy</span><span class="step-state">Pending</span></li>
+      <li class="processing-step" data-step="Building structured summary" data-state="pending"><span class="step-indicator" aria-hidden="true">○</span><span class="step-label">Building structured summary</span><span class="step-state">Pending</span></li>
+      <li class="processing-step" data-step="Evaluating and saving" data-state="pending"><span class="step-indicator" aria-hidden="true">○</span><span class="step-label">Evaluating and saving</span><span class="step-state">Pending</span></li>
+    </ol>
   </div>
 </div>
-<script id="processing-config" type="application/json">{"statusUrl":"{% url 'summarizer:status' paper.id %}","resultUrl":"{% url 'summarizer:result' paper.id %}","homeUrl":"{% url 'summarizer:home' %}"}</script>
+<script id="processing-config" type="application/json">{"statusUrl":"{% url 'summarizer:status' paper.id %}","resultUrl":"{% url 'summarizer:result' paper.id %}","paperId":"{{ paper.id }}"}</script>
 {% endblock %}
 {% block scripts %}<script src="{% static 'summarizer/js/processing.js' %}"></script>{% endblock %}

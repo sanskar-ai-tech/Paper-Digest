@@ -1,0 +1,94 @@
+{% extends "summarizer/base.html" %}
+{% block title %}Research Collections · ResearchIQ{% endblock %}
+{% block content %}
+<header class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <span class="eyebrow">Organization</span>
+    <h1 class="h2 mt-1 mb-1">Research Collections</h1>
+    <p class="text-muted mb-0">Group papers by topic, literature review theme, or project. Stored persistently in your local database.</p>
+  </div>
+  <button class="btn btn-primary btn-sm px-3" type="button" data-bs-toggle="modal" data-bs-target="#create-collection-modal">
+    + New Collection
+  </button>
+</header>
+
+{% if collections %}
+<div class="collections-grid">
+  {% for col in collections %}
+  <article class="surface-card surface-card-interactive d-flex flex-column">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div class="collection-accent-bar col-color-{{ col.color }}"></div>
+      <span class="sidebar-badge">{{ col.paper_count }} paper{{ col.paper_count|pluralize }}</span>
+    </div>
+    <h2 class="h5 mb-1">
+      <a class="text-body" href="{% url 'summarizer:collection_detail' col.id %}">{{ col.name }}</a>
+    </h2>
+    <p class="small text-muted mb-3" style="flex:1;">
+      {{ col.description|default:"No description added yet." }}
+    </p>
+    <div class="d-flex justify-content-between align-items-center pt-2" style="border-top:1px solid var(--border-subtle);font-size:0.75rem;color:var(--text-muted);">
+      <span>Updated {{ col.updated_at|timesince|truncatewords:2 }} ago</span>
+      <a class="fw-semibold" href="{% url 'summarizer:collection_detail' col.id %}">Open →</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="surface-card">
+  <div class="history-empty-state">
+    <span class="history-empty-icon" aria-hidden="true">▤</span>
+    <h2 class="h5 mt-3">No collections yet</h2>
+    <p class="text-muted small mb-3">Create topic folders like Machine Learning, NLP, or Computer Vision to organize your research library.</p>
+    <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#create-collection-modal">Create your first collection</button>
+  </div>
+</div>
+{% endif %}
+
+<!-- Create Collection Modal -->
+<div class="modal fade" id="create-collection-modal" tabindex="-1" aria-labelledby="create-col-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="{% url 'summarizer:collection_create' %}">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="create-col-title">Create Research Collection</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body d-flex flex-column gap-3">
+        <div>
+          <label class="form-label" for="col-name">Collection name</label>
+          <input id="col-name" class="form-control" type="text" name="name" maxlength="120" required
+                 placeholder="e.g., Transformers & Attention">
+        </div>
+        <div>
+          <label class="form-label" for="col-desc">Description <span class="text-subtle">(optional)</span></label>
+          <textarea id="col-desc" class="form-control" name="description" rows="2" maxlength="500"
+                    placeholder="What topic or question does this collection cover?"></textarea>
+        </div>
+        <div>
+          <label class="form-label" for="col-color">Accent color</label>
+          <select id="col-color" class="form-select" name="color">
+            {% for key, label in collection_colors.items %}
+            <option value="{{ key }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% if available_papers %}
+        <div>
+          <label class="form-label" for="col-paper">Seed with a paper <span class="text-subtle">(optional)</span></label>
+          <select id="col-paper" class="form-select" name="paper_id">
+            <option value="">None yet</option>
+            {% for paper in available_papers %}
+            <option value="{{ paper.id }}">{{ paper.title|truncatechars:70 }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Create Collection</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

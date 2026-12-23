@@ -9,7 +9,11 @@
         <li class="nav-item"><a class="nav-link" href="{% url 'summarizer:home' %}">Upload Paper</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'summarizer:history' %}">History</a></li>
       </ul>
-      <button id="theme-toggle" class="btn btn-outline-secondary btn-sm" type="button">Toggle theme</button>
+      <button id="theme-toggle" class="btn btn-outline-secondary btn-sm" type="button"
+              aria-label="Switch to dark theme">
+        <span id="theme-toggle-icon" aria-hidden="true">☾</span>
+        <span id="theme-toggle-label">Dark mode</span>
+      </button>
     </div>
   </div>
 </nav>

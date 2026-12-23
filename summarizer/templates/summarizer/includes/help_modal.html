@@ -1,0 +1,38 @@
+<div class="modal fade" id="help-modal" tabindex="-1" aria-labelledby="help-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="help-modal-title">ResearchIQ Guide &amp; Architecture</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <h3 class="h6 mb-2">Local NLP Pipeline</h3>
+            <p class="small text-muted mb-2">Every paper is processed entirely offline using deterministic extractive NLP algorithms — zero external API calls or data leaves your machine.</p>
+            <ul class="small text-muted ps-3 mb-0">
+              <li><strong>Extraction:</strong> pdfplumber with two-column detection</li>
+              <li><strong>Scoring:</strong> TF-IDF, TextRank (PageRank), position &amp; cues</li>
+              <li><strong>Diversity:</strong> Maximal Marginal Relevance (MMR)</li>
+              <li><strong>Keywords:</strong> RAKE phrase ranking</li>
+              <li><strong>Evaluation:</strong> ROUGE-1, ROUGE-2 &amp; ROUGE-L vs abstract</li>
+            </ul>
+          </div>
+          <div class="col-md-6">
+            <h3 class="h6 mb-2">Keyboard Shortcuts</h3>
+            <div class="meta-kv-list">
+              <div class="meta-kv"><span class="meta-k">Global Search</span><span class="kbd-chip">Ctrl / Cmd + K</span></div>
+              <div class="meta-kv"><span class="meta-k">Close Modal</span><span class="kbd-chip">Esc</span></div>
+              <div class="meta-kv"><span class="meta-k">Source Highlight</span><span class="meta-v">Click sentence</span></div>
+              <div class="meta-kv"><span class="meta-k">Keyword Jump</span><span class="meta-v">Click keyword</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'summarizer:settings' %}">View System Info</a>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

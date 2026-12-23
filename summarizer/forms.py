@@ -8,6 +8,15 @@ from .constants import SUMMARY_LENGTHS
 class PaperUploadForm(forms.ModelForm):
     summary_length = forms.ChoiceField(choices=SUMMARY_LENGTHS)
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["pdf_file"].widget.attrs.update({
+            "class": "visually-hidden",
+            "tabindex": "-1",
+            "data-max-upload-size": str(settings.MAX_UPLOAD_SIZE),
+        })
+        self.fields["summary_length"].widget.attrs["class"] = "form-select"
+
     class Meta:
         model = Paper
         fields = ["pdf_file"]

@@ -1,0 +1,10 @@
+<ul class="nav flex-column section-nav{% if nested %} nested{% endif %}">
+  {% for item in items %}
+  <li class="nav-item">
+    <a class="nav-link" href="#section-{{ item.section.order }}">{{ item.label }}</a>
+    {% if item.children %}
+      {% include "summarizer/includes/section_outline_items.html" with items=item.children nested=True %}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>

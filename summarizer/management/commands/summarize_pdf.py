@@ -30,4 +30,4 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("Summary generated successfully"))
         self.stdout.write(f"Title: {paper.title}")
         self.stdout.write(f"Processing time: {summary.processing_time:.2f} seconds")
-        self.stdout.write("\nTL;DR\n" + summary.tldr)
+        self.stdout.write("\nQuick Summary\n" + summary.tldr)

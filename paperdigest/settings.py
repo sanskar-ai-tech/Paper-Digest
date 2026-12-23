@@ -38,6 +38,7 @@ TEMPLATES = [{
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
+        "summarizer.context_processors.workspace_context",
     ]},
 }]
 WSGI_APPLICATION = "paperdigest.wsgi.application"

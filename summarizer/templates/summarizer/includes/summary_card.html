@@ -1,6 +1,18 @@
 <section class="card summary-card mb-3" id="{{ card_id }}">
-  <div class="card-body">
-    <h2 class="h5 card-title">{{ title }}</h2>
-    <p class="card-text">{{ text|default:"Not explicitly specified in the paper."|linebreaksbr }}</p>
+  <div class="card-header d-flex justify-content-between align-items-center gap-2 py-2 px-3">
+    <h2 class="h6 card-title mb-0">
+      <button class="summary-card-toggle" type="button" aria-expanded="true"
+              aria-controls="summary-content-{{ card_id }}">
+        <span class="summary-card-icon" aria-hidden="true">▾</span>
+        <span class="summary-card-title">{{ title }}</span>
+      </button>
+    </h2>
+    <button class="btn btn-outline-secondary btn-sm copy-summary-card py-1 px-2" type="button"
+            aria-label="Copy {{ title }}">Copy</button>
+  </div>
+  <div id="summary-content-{{ card_id }}" class="summary-card-content">
+    <div class="card-body py-3 px-3">
+      <p class="card-text summary-text">{{ text|default:"Not explicitly specified in the paper." }}</p>
+    </div>
   </div>
 </section>

@@ -1,40 +1,327 @@
 {% extends "summarizer/base.html" %}
 {% load static %}
-{% block title %}Upload Paper · PaperDigest{% endblock %}
+{% block title %}Dashboard · ResearchIQ{% endblock %}
 {% block content %}
-<section class="hero text-center py-5">
-  <h1 class="display-5 fw-bold">Understand Research Papers Faster.</h1>
-  <p class="lead mx-auto max-copy">Turn lengthy academic research papers into structured, meaningful summaries using offline NLP algorithms.</p>
-</section>
-<section class="row justify-content-center">
-  <div class="col-xl-8">
-    <form id="upload-form" method="post" action="{% url 'summarizer:upload' %}" enctype="multipart/form-data">
-      {% csrf_token %}
-      <div id="drop-area" class="drop-area text-center">
-        <div class="mb-2 fw-semibold">Drag and drop a PDF here</div>
-        <label class="btn btn-primary" for="id_pdf_file">Browse PDF</label>
-        {{ form.pdf_file }}
-        <div id="file-name" class="small text-muted mt-2">No file selected</div>
-      </div>
-      <div class="row align-items-end g-3 mt-3">
-        <div class="col-md-8">
-          <label class="form-label" for="id_summary_length">Summary length</label>
-          {{ form.summary_length }}
-        </div>
-        <div class="col-md-4 d-grid">
-          <button id="upload-submit" class="btn btn-primary" type="submit">Upload and Summarize</button>
-        </div>
-      </div>
-    </form>
+<section class="dashboard-hero">
+  <div>
+    <span class="eyebrow">
+      <span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;"></span>
+      Private · Local Extractive NLP Workspace
+    </span>
+    <h1>{{ greeting }}, Researcher.</h1>
+    <p>Your research workspace. Discover insights, understand papers, and accelerate your research.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-secondary" href="{% url 'summarizer:compare' %}">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="18" rx="1.5"/><rect x="13" y="3" width="8" height="18" rx="1.5"/></svg>
+      Compare Papers
+    </a>
+    <a class="btn btn-primary" href="{% url 'summarizer:upload' %}">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      + Analyze New Paper
+    </a>
   </div>
 </section>
-<section class="py-5">
-  <h2 class="h4 text-center mb-4">How It Works</h2>
-  <div class="row g-4">
-    <div class="col-md-4"><div class="card h-100"><div class="card-body"><span class="step-number">1</span><h3 class="h5">Upload</h3><p>Upload your research paper.</p></div></div></div>
-    <div class="col-md-4"><div class="card h-100"><div class="card-body"><span class="step-number">2</span><h3 class="h5">Analyse</h3><p>Process it using local extractive NLP algorithms.</p></div></div></div>
-    <div class="col-md-4"><div class="card h-100"><div class="card-body"><span class="step-number">3</span><h3 class="h5">Review</h3><p>Get a structured summary with source tracing.</p></div></div></div>
+
+<!-- KPI Metrics (100% real DB aggregates) -->
+<section class="stat-grid" aria-label="Workspace statistics">
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Total Papers Analyzed</span>
+      <span class="stat-icon" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </span>
+    </div>
+    <div class="stat-value">{{ stats.done_papers }}</div>
+    <div class="stat-meta">{{ stats.total_papers }} total uploaded · {{ stats.total_pages }} pages indexed</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Research Collections</span>
+      <span class="stat-icon is-blue" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      </span>
+    </div>
+    <div class="stat-value">{{ stats.total_collections }}</div>
+    <div class="stat-meta"><a href="{% url 'summarizer:collections' %}">Organize papers by topic →</a></div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Papers This Week</span>
+      <span class="stat-icon is-green" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      </span>
+    </div>
+    <div class="stat-value">{{ stats.this_week }}</div>
+    <div class="stat-meta">Last 7 days · {{ stats.avg_processing_time|floatformat:2 }}s avg analysis</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Recent Activity</span>
+      <span class="stat-icon is-amber" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </span>
+    </div>
+    <div class="stat-value">{{ activity_events|length }}</div>
+    <div class="stat-meta">
+      {% if stats.processing_papers %}{{ stats.processing_papers }} active job(s){% elif stats.failed_papers %}{{ stats.failed_papers }} failed job(s){% else %}All jobs healthy{% endif %}
+    </div>
   </div>
 </section>
+
+<div class="dashboard-grid">
+  <!-- Left Primary Column -->
+  <div class="d-flex flex-column gap-4 min-w-0">
+    <!-- Interactive Analytics Charts (real data) -->
+    <section class="charts-row">
+      <div class="surface-card">
+        <div class="section-header mb-2">
+          <div>
+            <h2>7-Day Paper Activity</h2>
+            <p>Uploads recorded per day</p>
+          </div>
+          <span class="kbd-chip">{{ stats.this_week }} total</span>
+        </div>
+        <div class="bar-chart" role="img" aria-label="Bar chart of papers uploaded over the last 7 days">
+          {% for day in stats.daily_activity %}
+          <div class="bar-col" title="{{ day.date }}: {{ day.count }} paper(s)">
+            <span class="bar-value">{{ day.count }}</span>
+            <div class="bar-track">
+              <div class="bar-fill{% if day.count == 0 %} is-empty{% endif %}" style="height:{{ day.percent }}%;"></div>
+            </div>
+            <span class="bar-label">{{ day.label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="surface-card">
+        <div class="section-header mb-2">
+          <div>
+            <h2>Processing Breakdown</h2>
+            <p>Corpus status &amp; summary depth</p>
+          </div>
+        </div>
+        <div class="distribution-row mb-3">
+          {% for item in stats.status_breakdown %}
+          <div>
+            <div class="dist-item-head">
+              <span class="text-muted">{{ item.label }}</span>
+              <span class="font-mono small">{{ item.count }} ({{ item.percent }}%)</span>
+            </div>
+            <div class="dist-track">
+              <div class="dist-fill {% if item.key == 'done' %}is-green{% elif item.key == 'processing' %}is-amber{% else %}is-red{% endif %}"
+                   style="width:{{ item.percent }}%;"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="d-flex gap-2 flex-wrap pt-2" style="border-top:1px solid var(--border-subtle);">
+          {% for len in stats.length_breakdown %}
+          <span class="tag-chip">{{ len.label }}: <strong class="font-mono">{{ len.count }}</strong></span>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Papers with instant search, filter, sort -->
+    <section>
+      <div class="section-header flex-wrap">
+        <div>
+          <h2>Recent Papers</h2>
+          <p>Latest uploads and structured analyses</p>
+        </div>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+          <input id="dash-paper-search" class="form-control form-control-sm" type="search"
+                 placeholder="Filter recent..." style="width:165px;" aria-label="Filter recent papers">
+          <select id="dash-paper-sort" class="form-select form-select-sm" style="width:auto;" aria-label="Sort recent papers">
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="title">A–Z</option>
+          </select>
+          <a class="btn btn-outline-secondary btn-sm" href="{% url 'summarizer:history' %}">View all →</a>
+        </div>
+      </div>
+
+      {% if recent_papers %}
+      <div id="dash-papers-grid" class="paper-cards-grid">
+        {% for paper in recent_papers %}
+        <article class="paper-card"
+                 data-paper-title="{{ paper.title|lower }}"
+                 data-paper-authors="{{ paper.authors|lower }}"
+                 data-paper-date="{{ paper.created_at|date:'U' }}">
+          <div class="paper-card-top">
+            <span class="status-pill status-{{ paper.status|lower }}">{{ paper.status|title }}</span>
+            <span class="small text-subtle font-mono">
+              {% if paper.publication_year %}{{ paper.publication_year }} · {% endif %}{{ paper.page_count }} pp
+            </span>
+          </div>
+          <h3 class="paper-card-title">
+            <a href="{% if paper.status == 'DONE' or paper.status == 'FAILED' %}{% url 'summarizer:result' paper.id %}{% else %}{% url 'summarizer:processing' paper.id %}{% endif %}">
+              {{ paper.title }}
+            </a>
+          </h3>
+          <div class="paper-card-authors">{{ paper.authors|default:"Authors not specified" }}</div>
+          {% if paper.summary %}
+          <p class="paper-card-excerpt">{{ paper.summary.tldr }}</p>
+          {% if paper.summary.keywords %}
+          <div class="paper-card-tags">
+            {% for kw in paper.summary.keywords|slice:":3" %}
+            <span class="tag-chip">{{ kw }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% elif paper.status == "FAILED" %}
+          <p class="paper-card-excerpt" style="color:#f87171;">{{ paper.error_message|default:"Processing failed. Open details to retry." }}</p>
+          {% else %}
+          <p class="paper-card-excerpt">{{ paper.current_step|default:"Processing in progress..." }} ({{ paper.progress_percent }}%)</p>
+          {% endif %}
+          <div class="paper-card-footer">
+            <span>{{ paper.created_at|date:"M j, Y" }}</span>
+            <a class="fw-semibold"
+               href="{% if paper.status == 'DONE' or paper.status == 'FAILED' %}{% url 'summarizer:result' paper.id %}{% else %}{% url 'summarizer:processing' paper.id %}{% endif %}">
+              {% if paper.status == 'DONE' %}Open analysis →{% elif paper.status == 'FAILED' %}Details →{% else %}View progress →{% endif %}
+            </a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="surface-card">
+        <div class="history-empty-state">
+          <span class="history-empty-icon" aria-hidden="true">✦</span>
+          <h3 class="h5 mt-3">Start your research library</h3>
+          <p class="text-muted small mb-3">Upload your first academic PDF using the Quick Analyze panel to extract structured insights, keywords, and ROUGE metrics.</p>
+          <a class="btn btn-primary btn-sm" href="{% url 'summarizer:upload' %}">Upload your first paper</a>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- Top Keywords Across Corpus -->
+    {% if stats.top_keywords %}
+    <section class="surface-card">
+      <div class="section-header">
+        <div>
+          <h2>Recurring Research Concepts</h2>
+          <p>Top RAKE keywords across all analyzed papers</p>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        {% for kw in stats.top_keywords %}
+        <a class="keyword-chip" href="{% url 'summarizer:history' %}?q={{ kw.label|urlencode }}">
+          <span>{{ kw.label }}</span>
+          <span class="ms-2 font-mono" style="opacity:0.75;font-size:0.7rem;">{{ kw.count }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <!-- Right Rail: Quick Upload, Quick Actions, Activity Timeline -->
+  <div class="d-flex flex-column gap-4 min-w-0">
+    <!-- Quick Analyze Upload Dropzone -->
+    <section class="surface-card">
+      <div class="section-header mb-3">
+        <div>
+          <h2>Quick Analyze</h2>
+          <p>Drop a PDF right from your dashboard</p>
+        </div>
+      </div>
+      {% include "summarizer/includes/upload_form.html" with large=False %}
+    </section>
+
+    <!-- Quick Actions -->
+    <section class="surface-card">
+      <div class="section-header mb-3">
+        <div><h2>Quick Actions</h2></div>
+      </div>
+      <div class="quick-actions-grid">
+        <a class="quick-action-tile" href="{% url 'summarizer:upload' %}">
+          <span class="quick-action-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </span>
+          <span>Upload Paper</span>
+        </a>
+        <a class="quick-action-tile" href="{% url 'summarizer:history' %}">
+          <span class="quick-action-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </span>
+          <span>View Library</span>
+        </a>
+        <a class="quick-action-tile" href="{% url 'summarizer:compare' %}">
+          <span class="quick-action-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="8" height="18" rx="1.5"/><rect x="13" y="3" width="8" height="18" rx="1.5"/></svg>
+          </span>
+          <span>Compare Papers</span>
+        </a>
+        <a class="quick-action-tile" href="{% url 'summarizer:collections' %}">
+          <span class="quick-action-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          </span>
+          <span>Collections</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Research Activity Timeline -->
+    <section class="surface-card">
+      <div class="section-header mb-2">
+        <div>
+          <h2>Research Activity</h2>
+          <p>Latest workspace events</p>
+        </div>
+        <a class="small" href="{% url 'summarizer:activity' %}">All →</a>
+      </div>
+      <div class="activity-timeline">
+        {% for event in activity_events %}
+        <div class="activity-item">
+          <span class="activity-dot is-{{ event.kind }}" aria-hidden="true">
+            {% if event.kind == "summary" %}✓{% elif event.kind == "failed" %}!{% elif event.kind == "collection" %}#{% else %}↑{% endif %}
+          </span>
+          <div class="activity-body">
+            <a class="activity-title" href="{{ event.url }}">{{ event.title }}</a>
+            <p class="activity-sub">{{ event.subtitle }}</p>
+          </div>
+          <span class="activity-time">{{ event.timestamp|timesince|truncatewords:2 }}</span>
+        </div>
+        {% empty %}
+        <div class="py-3 text-center text-muted small">Activity will appear here once you upload your first paper.</div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'summarizer/js/upload.js' %}"></script>{% endblock %}
+{% block scripts %}
+<script src="{% static 'summarizer/js/upload.js' %}"></script>
+<script>
+  (function () {
+    const search = document.getElementById("dash-paper-search");
+    const sort = document.getElementById("dash-paper-sort");
+    const grid = document.getElementById("dash-papers-grid");
+    if (!grid) return;
+    function applyFilterAndSort() {
+      const q = (search ? search.value : "").trim().toLowerCase();
+      const mode = sort ? sort.value : "newest";
+      const cards = Array.from(grid.querySelectorAll(".paper-card"));
+      cards.sort(function (a, b) {
+        if (mode === "title") return a.dataset.paperTitle.localeCompare(b.dataset.paperTitle);
+        if (mode === "oldest") return Number(a.dataset.paperDate) - Number(b.dataset.paperDate);
+        return Number(b.dataset.paperDate) - Number(a.dataset.paperDate);
+      });
+      cards.forEach(function (card) {
+        const match = !q || card.dataset.paperTitle.includes(q) || card.dataset.paperAuthors.includes(q);
+        card.hidden = !match;
+        grid.appendChild(card);
+      });
+    }
+    if (search) search.addEventListener("input", applyFilterAndSort);
+    if (sort) sort.addEventListener("change", applyFilterAndSort);
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "summarizer/base.html" %}
+{% block title %}Settings · ResearchIQ{% endblock %}
+{% block content %}
+<header class="mb-4">
+  <span class="eyebrow">Workspace &amp; Engine</span>
+  <h1 class="h2 mt-1 mb-1">Settings</h1>
+  <p class="text-muted mb-0">Customize your local interface preferences and inspect your offline NLP backend configuration.</p>
+</header>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <section class="surface-card h-100">
+      <h2 class="h5 mb-3">Interface Preferences</h2>
+      <div class="d-flex justify-content-between align-items-center py-3" style="border-bottom:1px solid var(--border-subtle);">
+        <div>
+          <div class="fw-semibold small">Color Theme</div>
+          <div class="text-subtle small">Defaults to ResearchIQ dark mode and persists locally.</div>
+        </div>
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-theme-toggle>
+          <span data-theme-label>Light mode</span>
+        </button>
+      </div>
+
+      <div class="py-3" style="border-bottom:1px solid var(--border-subtle);">
+        <label class="form-label fw-semibold text-body" for="pref-default-length">Default Summary Depth</label>
+        <select id="pref-default-length" class="form-select form-select-sm" style="max-width:220px;">
+          <option value="SHORT">Short (Concise overview)</option>
+          <option value="MEDIUM">Medium (Balanced)</option>
+          <option value="DETAILED">Detailed (Comprehensive)</option>
+        </select>
+        <div class="text-subtle small mt-1">Pre-selects your preferred depth on upload forms in this browser.</div>
+      </div>
+
+      <div class="pt-3">
+        <div class="fw-semibold small mb-1">Sidebar State</div>
+        <div class="text-subtle small">Click the panel icon in the top bar anytime to collapse or expand the navigation rail.</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-6">
+    <section class="surface-card h-100">
+      <h2 class="h5 mb-3">Backend &amp; Engine Configuration</h2>
+      <div class="meta-kv-list">
+        <div class="meta-kv"><span class="meta-k">Summarization Mode</span><span class="meta-v">Offline Extractive NLP</span></div>
+        <div class="meta-kv"><span class="meta-k">External LLM / API Calls</span><span class="meta-v">None (100% Local)</span></div>
+        <div class="meta-kv"><span class="meta-k">Max Upload Size</span><span class="meta-v">{{ max_upload_mb }} MB</span></div>
+        <div class="meta-kv"><span class="meta-k">Background Workers</span><span class="meta-v">{{ max_workers }} thread(s)</span></div>
+        <div class="meta-kv"><span class="meta-k">OCR Processing</span><span class="meta-v">{% if ocr_enabled %}Enabled{% else %}Disabled{% endif %}</span></div>
+        <div class="meta-kv"><span class="meta-k">Database</span><span class="meta-v">SQLite (local)</span></div>
+        <div class="meta-kv"><span class="meta-k">Indexed Papers</span><span class="meta-v">{{ stats.total_papers }} ({{ stats.total_words }} words)</span></div>
+        <div class="meta-kv"><span class="meta-k">Collections</span><span class="meta-v">{{ stats.total_collections }}</span></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-12">
+    <section class="surface-card">
+      <h2 class="h6 mb-2">Features Requiring Additional Backend Services</h2>
+      <p class="small text-muted mb-2">To stay strictly truthful to your existing local architecture, ResearchIQ does not simulate unsupported services:</p>
+      <ul class="small text-muted mb-0 ps-3">
+        <li><strong>AI Paper Q&amp;A Assistant (Chat):</strong> Requires an LLM or retrieval-augmented generation (RAG) endpoint connected to your indexed sections.</li>
+        <li><strong>User Authentication &amp; Multi-User Profiles:</strong> Requires Django auth routes/templates and ownership foreign keys on <code>Paper</code> and <code>Collection</code>.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const select = document.getElementById("pref-default-length");
+    if (!select) return;
+    select.value = localStorage.getItem("researchiq-default-length") || "MEDIUM";
+    select.addEventListener("change", function () {
+      localStorage.setItem("researchiq-default-length", select.value);
+      if (window.paperDigestToast) {
+        window.paperDigestToast("Default summary depth saved.", "success");
+      }
+    });
+  })();
+</script>
+{% endblock %}

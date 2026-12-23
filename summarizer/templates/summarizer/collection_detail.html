@@ -1,0 +1,121 @@
+{% extends "summarizer/base.html" %}
+{% block title %}{{ collection.name }} · Collections · ResearchIQ{% endblock %}
+{% block content %}
+<header class="paper-hero-card mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div class="min-w-0">
+      <div class="collection-accent-bar col-color-{{ collection.color }}"></div>
+      <span class="eyebrow"><a href="{% url 'summarizer:collections' %}" style="color:inherit;">Collections</a></span>
+      <h1 class="paper-hero-title mb-1">{{ collection.name }}</h1>
+      <p class="text-muted mb-0">{{ collection.description|default:"No description provided." }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#edit-collection-modal">Edit</button>
+      {% if papers|length >= 2 %}
+      <a class="btn btn-outline-primary btn-sm"
+         href="{% url 'summarizer:compare' %}?papers={% for p in papers|slice:':4' %}{{ p.id }}{% if not forloop.last %},{% endif %}{% endfor %}">
+        Compare Collection Papers
+      </a>
+      {% endif %}
+      <form method="post" action="{% url 'summarizer:collection_delete' collection.id %}">
+        {% csrf_token %}
+        <button class="btn btn-outline-danger btn-sm" type="submit" data-confirm-delete="collection '{{ collection.name }}'">Delete</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+{% if addable_papers %}
+<section class="surface-card mb-4">
+  <form class="row g-2 align-items-end" method="post" action="{% url 'summarizer:collection_add_paper' collection.id %}">
+    {% csrf_token %}
+    <div class="col-md-9">
+      <label class="form-label" for="add-paper-select">Add a paper from your library</label>
+      <select id="add-paper-select" class="form-select" name="paper_id" required>
+        <option value="">Choose a paper to add...</option>
+        {% for paper in addable_papers %}
+        <option value="{{ paper.id }}">{{ paper.title|truncatechars:85 }} ({{ paper.status|title }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-grid">
+      <button class="btn btn-primary" type="submit">+ Add to Collection</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+{% if papers %}
+<div class="paper-cards-grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));">
+  {% for paper in papers %}
+  <article class="paper-card">
+    <div class="paper-card-top">
+      <span class="status-pill status-{{ paper.status|lower }}">{{ paper.status|title }}</span>
+      <span class="small text-subtle font-mono">{{ paper.page_count }} pp</span>
+    </div>
+    <h2 class="paper-card-title">
+      <a href="{% if paper.status == 'DONE' or paper.status == 'FAILED' %}{% url 'summarizer:result' paper.id %}{% else %}{% url 'summarizer:processing' paper.id %}{% endif %}">{{ paper.title }}</a>
+    </h2>
+    <div class="paper-card-authors">{{ paper.authors|default:"Authors not specified" }}</div>
+    {% if paper.summary %}
+    <p class="paper-card-excerpt">{{ paper.summary.tldr }}</p>
+    {% endif %}
+    <div class="paper-card-footer">
+      <span>{{ paper.created_at|date:"M j, Y" }}</span>
+      <div class="d-flex gap-2 align-items-center">
+        <a class="fw-semibold" href="{% if paper.status == 'DONE' or paper.status == 'FAILED' %}{% url 'summarizer:result' paper.id %}{% else %}{% url 'summarizer:processing' paper.id %}{% endif %}">Open</a>
+        <form method="post" action="{% url 'summarizer:collection_remove_paper' collection.id paper.id %}">
+          {% csrf_token %}
+          <button class="btn btn-outline-danger btn-sm py-0 px-2" type="submit">Remove</button>
+        </form>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="surface-card">
+  <div class="history-empty-state">
+    <span class="history-empty-icon" aria-hidden="true">+</span>
+    <h2 class="h5 mt-3">This collection is empty</h2>
+    <p class="text-muted small mb-3">Use the selector above to add analyzed papers from your library, or upload a new paper.</p>
+    <a class="btn btn-primary btn-sm" href="{% url 'summarizer:upload' %}">Upload Paper</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Edit Collection Modal -->
+<div class="modal fade" id="edit-collection-modal" tabindex="-1" aria-labelledby="edit-col-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="{% url 'summarizer:collection_update' collection.id %}">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="edit-col-title">Edit Collection</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body d-flex flex-column gap-3">
+        <div>
+          <label class="form-label" for="edit-col-name">Name</label>
+          <input id="edit-col-name" class="form-control" type="text" name="name" maxlength="120" value="{{ collection.name }}" required>
+        </div>
+        <div>
+          <label class="form-label" for="edit-col-desc">Description</label>
+          <textarea id="edit-col-desc" class="form-control" name="description" rows="2" maxlength="500">{{ collection.description }}</textarea>
+        </div>
+        <div>
+          <label class="form-label" for="edit-col-color">Accent color</label>
+          <select id="edit-col-color" class="form-select" name="color">
+            {% for key, label in collection_colors.items %}
+            <option value="{{ key }}" {% if collection.color == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,7 +1,7 @@
 """Sentence splitting, filtering and manual tokenization."""
 import re
 import nltk
-from typing import Dict, List
+from typing import Dict, List, Optional, Tuple
 from django.conf import settings
 
 ACADEMIC_STOPWORDS = {"paper", "propose", "figure", "table", "section"}
@@ -9,19 +9,19 @@ ACADEMIC_STOPWORDS = {"paper", "propose", "figure", "table", "section"}
 def configure_nltk() -> None:
     nltk.data.path.insert(0, str(settings.NLTK_DATA_PATH))
 
-def split_sentences(text: str) -> List[str]:
+
+def _sentence_spans(text: str) -> List[Tuple[int, int]]:
     configure_nltk()
-    abbreviations = ["et al.", "Fig.", "Eq.", "e.g.", "i.e.", "Dr.", "Prof.", "vs."]
-    protected = text
-    for i, abbreviation in enumerate(abbreviations):
-        protected = protected.replace(abbreviation, f"__ABBR{i}__")
-    protected = re.sub(r"\.(?=\s*[A-Z])", ". ", protected)
-    for i, abbreviation in enumerate(abbreviations):
-        protected = protected.replace(f"__ABBR{i}__", abbreviation)
     try:
-        return nltk.sent_tokenize(protected)
+        tokenizer = nltk.tokenize.PunktTokenizer("english")
+        return list(tokenizer.span_tokenize(text))
     except LookupError as exc:
         raise RuntimeError("NLTK Punkt data is missing. Run python setup_nltk.py.") from exc
+
+
+def split_sentences(text: str) -> List[str]:
+    return [text[start:end] for start, end in _sentence_spans(text)]
+
 
 def tokenize(sentence: str) -> List[str]:
     configure_nltk()
@@ -46,8 +46,23 @@ def preprocess_sections(sections: List[Dict], cleaned_pages: List[Dict]) -> List
     global_position = 0
     for section in sections:
         section_text = section["text"]
+        source_information = section.get("source_information", {})
+        source_start = (
+            source_information.get("char_start")
+            if isinstance(source_information, dict)
+            else None
+        )
+        if not isinstance(source_start, int):
+            source_start = None
         section_position = 0
-        for sentence in split_sentences(section_text):
+        for local_start, local_end in _sentence_spans(section_text):
+            while local_start < local_end and section_text[local_start].isspace():
+                local_start += 1
+            while local_end > local_start and section_text[local_end - 1].isspace():
+                local_end -= 1
+            if local_start == local_end:
+                continue
+            sentence = section_text[local_start:local_end]
             sentence = re.sub(r"\s+", " ", sentence).strip()
             words = sentence.split()
             digits = sum(c.isdigit() for c in sentence)
@@ -59,8 +74,9 @@ def preprocess_sections(sections: List[Dict], cleaned_pages: List[Dict]) -> List
                 continue
             if symbol_ratio > 0.35:
                 continue
-            char_start = section_text.find(sentence)
-            page_number = _find_page(sentence, cleaned_pages)
+            char_start = source_start + local_start if source_start is not None else None
+            char_end = source_start + local_end if source_start is not None else None
+            page_number = _find_page(char_start, char_end, cleaned_pages)
             sentences.append({
                 "sentence": sentence,
                 "tokens": tokenize(sentence),
@@ -68,15 +84,22 @@ def preprocess_sections(sections: List[Dict], cleaned_pages: List[Dict]) -> List
                 "global_position": global_position,
                 "section_position": section_position,
                 "page_number": page_number,
-                "char_start": char_start if char_start >= 0 else None,
-                "char_end": char_start + len(sentence) if char_start >= 0 else None,
+                "char_start": char_start,
+                "char_end": char_end,
             })
             global_position += 1
             section_position += 1
     return sentences
 
-def _find_page(sentence: str, pages: List[Dict]) -> int:
+def _find_page(
+    char_start: Optional[int], char_end: Optional[int], pages: List[Dict]
+) -> Optional[int]:
+    if char_start is None or char_end is None:
+        return None
     for page in pages:
-        if sentence[:40] and sentence[:40] in page["text"]:
+        page_start = page.get("char_start")
+        page_end = page.get("char_end")
+        if (isinstance(page_start, int) and isinstance(page_end, int)
+                and page_start <= char_start < page_end):
             return page["page_number"]
     return None

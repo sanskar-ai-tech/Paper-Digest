@@ -1,0 +1,59 @@
+<form id="upload-form" method="post" action="{% url 'summarizer:upload' %}" enctype="multipart/form-data">
+  {% csrf_token %}
+  <label id="drop-area" class="drop-area{% if large %} is-large{% endif %}" for="id_pdf_file"
+         role="button" tabindex="0" aria-label="Choose a PDF to summarize">
+    <span class="drop-icon-wrap" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    </span>
+    <span class="fw-semibold fs-6 mb-1" style="color:var(--text-primary);">Drag and drop your research PDF here</span>
+    <span class="small text-subtle mb-3">or click to choose from your computer · Max {{ max_upload_mb|default:"25" }} MB</span>
+    <span class="btn btn-primary btn-sm px-3">Choose PDF</span>
+    {{ form.pdf_file }}
+    <span id="file-name" class="d-block small text-subtle mt-2">No file selected</span>
+  </label>
+
+  <div id="selected-file-card" class="selected-file-card mt-3" role="status" aria-live="polite" hidden>
+    <div class="p-3 d-flex align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <span class="file-badge-pdf" aria-hidden="true">PDF</span>
+        <div class="text-truncate">
+          <strong id="selected-file-name" class="d-block text-truncate small"></strong>
+          <span id="selected-file-size" class="small text-subtle font-mono"></span>
+        </div>
+      </div>
+      <button id="remove-file" class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button">Remove</button>
+    </div>
+  </div>
+
+  <div id="upload-error" class="alert alert-danger mt-3 py-2 small" role="alert" hidden></div>
+
+  <div id="upload-progress" class="mt-3" hidden>
+    <div class="d-flex justify-content-between small mb-1">
+      <span id="upload-progress-label" class="text-muted">Uploading PDF</span>
+      <span id="upload-progress-value" class="font-mono" aria-live="polite">0%</span>
+    </div>
+    <div class="progress" role="progressbar" aria-label="PDF upload progress"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="upload-progress-bar" class="progress-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="row align-items-end g-3 mt-2">
+    <div class="col-md-7">
+      <label class="form-label" for="id_summary_length">Summary depth</label>
+      {{ form.summary_length }}
+    </div>
+    <div class="col-md-5 d-grid">
+      <button id="upload-submit" class="btn btn-primary" type="submit">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        <span>Upload &amp; Analyze</span>
+      </button>
+    </div>
+  </div>
+</form>

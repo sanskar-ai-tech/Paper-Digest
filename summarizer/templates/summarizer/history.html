@@ -1,43 +1,235 @@
 {% extends "summarizer/base.html" %}
-{% block title %}History · PaperDigest{% endblock %}
+{% load static %}
+{% block title %}My Research Papers · ResearchIQ{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Paper History</h1>
-  <a class="btn btn-primary" href="{% url 'summarizer:home' %}">Upload Paper</a>
-</div>
-<form class="row g-2 mb-3" method="get">
-  <div class="col-md-5"><input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Search by title"></div>
-  <div class="col-md-3"><select class="form-select" name="status"><option value="">All statuses</option><option value="PENDING" {% if status_filter == "PENDING" %}selected{% endif %}>Pending</option><option value="PROCESSING" {% if status_filter == "PROCESSING" %}selected{% endif %}>Processing</option><option value="DONE" {% if status_filter == "DONE" %}selected{% endif %}>Completed</option><option value="FAILED" {% if status_filter == "FAILED" %}selected{% endif %}>Failed</option></select></div>
-  <div class="col-md-2"><select class="form-select" name="sort"><option value="newest" {% if sort == "newest" %}selected{% endif %}>Newest</option><option value="oldest" {% if sort == "oldest" %}selected{% endif %}>Oldest</option></select></div>
-  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit">Apply</button></div>
-</form>
-<div class="table-responsive card">
-  <table class="table align-middle mb-0">
-    <thead><tr><th>Paper Title</th><th>Authors</th><th>Upload Date</th><th>Status</th><th>Processing Time</th><th>Actions</th></tr></thead>
-    <tbody>
-    {% for paper in page_obj.object_list %}
-      <tr>
-        <td>{{ paper.title }}</td><td>{{ paper.authors|default:"—" }}</td><td>{{ paper.created_at|date:"M j, Y H:i" }}</td>
-        <td><span class="badge status-{{ paper.status|lower }}">{{ paper.status|title }}</span></td>
-        <td>{% if paper.summary %}{{ paper.summary.processing_time|floatformat:2 }} s{% else %}—{% endif %}</td>
-        <td>
-          {% if paper.status == "DONE" %}<a class="btn btn-sm btn-outline-primary" href="{% url 'summarizer:result' paper.id %}">View</a>
-          {% elif paper.status == "FAILED" %}<a class="btn btn-sm btn-outline-danger" href="{% url 'summarizer:result' paper.id %}">Details</a>
-          {% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'summarizer:processing' paper.id %}">View</a>{% endif %}
-          <form class="d-inline" method="post" action="{% url 'summarizer:delete' paper.id %}" onsubmit="return confirm('Delete this paper?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>
-        </td>
-      </tr>
-    {% empty %}
-      <tr><td colspan="6" class="text-center py-5 text-muted">No papers have been processed yet.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% if page_obj.paginator.num_pages > 1 %}
-<nav class="mt-3"><ul class="pagination">
-  {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&status={{ status_filter }}&sort={{ sort }}">Previous</a></li>{% endif %}
-  <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
-  {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&status={{ status_filter }}&sort={{ sort }}">Next</a></li>{% endif %}
-</ul></nav>
-{% endif %}
+<section class="history-page">
+  <header class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <span class="eyebrow">Research Library</span>
+      <h1 class="h2 mt-1 mb-1">My Research Papers</h1>
+      <p class="text-muted mb-0">
+        <span class="font-mono">{{ total_all }}</span> total ·
+        <span class="font-mono">{{ done_count }}</span> completed
+        {% if processing_count %} · <span class="font-mono">{{ processing_count }}</span> processing{% endif %}
+        {% if failed_count %} · <span class="font-mono">{{ failed_count }}</span> failed{% endif %}
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <div class="view-toggle-group" role="group" aria-label="Library view mode">
+        <a class="view-toggle-btn history-view-link{% if view_mode != 'grid' %} active{% endif %}" href="{{ table_view_url }}">List</a>
+        <a class="view-toggle-btn history-view-link{% if view_mode == 'grid' %} active{% endif %}" href="{{ grid_view_url }}">Grid</a>
+      </div>
+      <a class="btn btn-primary btn-sm px-3" href="{% url 'summarizer:upload' %}">+ Analyze Paper</a>
+    </div>
+  </header>
+
+  <form id="history-filters" class="card history-filter-card mb-3"
+        method="get" action="{% url 'summarizer:history' %}">
+    <input type="hidden" name="view" value="{{ view_mode }}">
+    <div class="card-body py-3">
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-5">
+          <label class="form-label" for="history-search">Search papers, authors, or filenames</label>
+          <input id="history-search" class="form-control" type="search" name="q"
+                 value="{{ query }}" placeholder="Try a title or author name..."
+                 autocomplete="off">
+        </div>
+        <div class="col-sm-4 col-lg-2">
+          <label class="form-label" for="history-status-filter">Status</label>
+          <select id="history-status-filter" class="form-select" name="status">
+            <option value="">All statuses</option>
+            <option value="PENDING" {% if status_filter == "PENDING" %}selected{% endif %}>Pending</option>
+            <option value="PROCESSING" {% if status_filter == "PROCESSING" %}selected{% endif %}>Processing</option>
+            <option value="DONE" {% if status_filter == "DONE" %}selected{% endif %}>Completed</option>
+            <option value="FAILED" {% if status_filter == "FAILED" %}selected{% endif %}>Failed</option>
+          </select>
+        </div>
+        <div class="col-sm-4 col-lg-3">
+          <label class="form-label" for="history-collection-filter">Collection</label>
+          <select id="history-collection-filter" class="form-select" name="collection">
+            <option value="">All collections</option>
+            {% for col in all_collections %}
+            <option value="{{ col.id }}" {% if collection_filter == col.id|stringformat:"s" %}selected{% endif %}>{{ col.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-4 col-lg-2">
+          <label class="form-label" for="history-sort">Sort order</label>
+          <select id="history-sort" class="form-select" name="sort">
+            <option value="newest" {% if sort == "newest" %}selected{% endif %}>Newest first</option>
+            <option value="oldest" {% if sort == "oldest" %}selected{% endif %}>Oldest first</option>
+            <option value="title" {% if sort == "title" %}selected{% endif %}>Title A–Z</option>
+            <option value="title_desc" {% if sort == "title_desc" %}selected{% endif %}>Title Z–A</option>
+            <option value="authors" {% if sort == "authors" %}selected{% endif %}>Author A–Z</option>
+            <option value="authors_desc" {% if sort == "authors_desc" %}selected{% endif %}>Author Z–A</option>
+          </select>
+        </div>
+      </div>
+      <div class="visually-hidden" id="history-live-status" role="status" aria-live="polite"></div>
+    </div>
+  </form>
+
+  <div id="history-results" aria-live="polite">
+    <div id="history-skeleton" class="history-skeleton" aria-hidden="true" hidden>
+      <span class="skeleton-bar skeleton-bar-wide"></span>
+      <span class="skeleton-bar"></span>
+      <span class="skeleton-bar skeleton-bar-short"></span>
+      <span class="skeleton-bar skeleton-bar-wide"></span>
+    </div>
+
+    {% if view_mode == "grid" %}
+      <div class="history-grid-wrap">
+        {% if page_obj.object_list %}
+        <div class="paper-cards-grid" style="grid-template-columns:repeat(auto-fill,minmax(310px,1fr));">
+          {% for paper in page_obj.object_list %}
+          <article class="paper-card" data-paper-status="{{ paper.status }}">
+            <div class="paper-card-top">
+              <span class="status-pill status-{{ paper.status|lower }}">{{ paper.status|title }}</span>
+              <span class="small text-subtle font-mono">
+                {% if paper.page_count %}{{ paper.page_count }} pp{% else %}Queued{% endif %}
+              </span>
+            </div>
+            <h2 class="paper-card-title">
+              <a href="{% if paper.status == 'DONE' or paper.status == 'FAILED' %}{% url 'summarizer:result' paper.id %}{% else %}{% url 'summarizer:processing' paper.id %}{% endif %}">
+                {{ paper.title }}
+              </a>
+            </h2>
+            <div class="paper-card-authors">{{ paper.authors|default:"Authors not specified" }}</div>
+            {% if paper.summary %}
+              <p class="paper-card-excerpt">{{ paper.summary.tldr }}</p>
+              <div class="paper-card-tags">
+                {% for kw in paper.summary.keywords|slice:":3" %}
+                <span class="tag-chip">{{ kw }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+            <div class="paper-card-footer">
+              <span>{{ paper.created_at|date:"M j, Y" }}</span>
+              <div class="d-flex gap-2 align-items-center">
+                <a class="fw-semibold"
+                   href="{% if paper.status == 'DONE' or paper.status == 'FAILED' %}{% url 'summarizer:result' paper.id %}{% else %}{% url 'summarizer:processing' paper.id %}{% endif %}">
+                  {% if paper.status == 'DONE' %}Open{% elif paper.status == 'FAILED' %}Details{% else %}Progress{% endif %}
+                </a>
+                <form class="d-inline confirm-delete-form" method="post" action="{% url 'summarizer:delete' paper.id %}">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger py-0 px-2" type="submit" data-confirm-delete="{{ paper.title }}">Delete</button>
+                </form>
+              </div>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="surface-card">
+          <div class="history-empty-state">
+            <span class="history-empty-icon" aria-hidden="true">⌕</span>
+            <h2 class="h5 mt-3">No matching papers</h2>
+            <p class="text-muted small mb-3">{% if query or status_filter or collection_filter %}Try adjusting your search or filter criteria.{% else %}Upload your first research paper to build your library.{% endif %}</p>
+            {% if query or status_filter or collection_filter %}
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'summarizer:history' %}">Clear filters</a>
+            {% else %}
+            <a class="btn btn-primary btn-sm" href="{% url 'summarizer:upload' %}">Upload your first paper</a>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="table-responsive card history-table-card">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col" aria-sort="{% if sort == 'title' %}ascending{% elif sort == 'title_desc' %}descending{% else %}none{% endif %}">
+                <a class="history-sort-link" data-sort="title" href="{{ sort_urls.title }}">Paper title <span aria-hidden="true">↕</span></a>
+              </th>
+              <th scope="col" aria-sort="{% if sort == 'authors' %}ascending{% elif sort == 'authors_desc' %}descending{% else %}none{% endif %}">
+                <a class="history-sort-link" data-sort="authors" href="{{ sort_urls.authors }}">Authors <span aria-hidden="true">↕</span></a>
+              </th>
+              <th scope="col" aria-sort="{% if sort == 'oldest' %}ascending{% elif sort == 'newest' %}descending{% else %}none{% endif %}">
+                <a class="history-sort-link" data-sort="created_at" href="{{ sort_urls.created_at }}">Upload date <span aria-hidden="true">↕</span></a>
+              </th>
+              <th scope="col" aria-sort="{% if sort == 'status' %}ascending{% elif sort == 'status_desc' %}descending{% else %}none{% endif %}">
+                <a class="history-sort-link" data-sort="status" href="{{ sort_urls.status }}">Status <span aria-hidden="true">↕</span></a>
+              </th>
+              <th scope="col">Time</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="history-table-body">
+            {% for paper in page_obj.object_list %}
+            <tr data-paper-status="{{ paper.status }}">
+              <td class="history-paper-title">
+                <a class="fw-semibold text-body d-block text-truncate"
+                   style="max-width:360px;"
+                   href="{% if paper.status == 'DONE' or paper.status == 'FAILED' %}{% url 'summarizer:result' paper.id %}{% else %}{% url 'summarizer:processing' paper.id %}{% endif %}">
+                  {{ paper.title }}
+                </a>
+                {% if paper.status == "PROCESSING" and paper.current_step %}
+                <span class="d-block small text-subtle">{{ paper.current_step }}</span>
+                {% elif paper.collections.all %}
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                  {% for col in paper.collections.all|slice:":2" %}
+                  <span class="tag-chip">{{ col.name }}</span>
+                  {% endfor %}
+                </div>
+                {% endif %}
+              </td>
+              <td class="text-muted text-truncate" style="max-width:220px;">{{ paper.authors|default:"—" }}</td>
+              <td class="text-muted font-mono small text-nowrap">{{ paper.created_at|date:"M j, Y H:i" }}</td>
+              <td>
+                <span class="status-pill status-{{ paper.status|lower }}">{{ paper.status|title }}</span>
+                {% if paper.status == "PROCESSING" or paper.status == "PENDING" %}
+                <div class="progress history-progress" role="progressbar"
+                     aria-label="Processing {{ paper.title }}"
+                     aria-valuenow="{{ paper.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+                  <div class="progress-bar" style="width:{{ paper.progress_percent }}%"></div>
+                </div>
+                {% endif %}
+              </td>
+              <td class="font-mono small text-muted text-nowrap">{% if paper.summary %}{{ paper.summary.processing_time|floatformat:2 }} s{% else %}—{% endif %}</td>
+              <td class="text-nowrap text-end">
+                {% if paper.status == "DONE" %}<a class="btn btn-sm btn-outline-primary" href="{% url 'summarizer:result' paper.id %}">View</a>
+                {% elif paper.status == "FAILED" %}<a class="btn btn-sm btn-outline-danger" href="{% url 'summarizer:result' paper.id %}">Details</a>
+                {% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'summarizer:processing' paper.id %}">Progress</a>{% endif %}
+                <form class="d-inline confirm-delete-form" method="post" action="{% url 'summarizer:delete' paper.id %}">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger" type="submit" data-confirm-delete="{{ paper.title }}">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="6">
+                <div class="history-empty-state">
+                  <span class="history-empty-icon" aria-hidden="true">⌕</span>
+                  <h2 class="h5 mt-3">No matching papers</h2>
+                  <p class="text-muted small mb-3">
+                    {% if query or status_filter or collection_filter %}Try changing your search or filters.{% else %}Upload a research paper to start building your library.{% endif %}
+                  </p>
+                  {% if query or status_filter or collection_filter %}
+                  <a class="btn btn-outline-primary btn-sm" href="{% url 'summarizer:history' %}">Clear filters</a>
+                  {% else %}
+                  <a class="btn btn-primary btn-sm" href="{% url 'summarizer:upload' %}">Upload your first paper</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="mt-3" aria-label="Paper history pages">
+      <ul class="pagination justify-content-end mb-0">
+        {% if page_obj.has_previous %}<li class="page-item"><a class="page-link history-page-link" href="{{ previous_page_url }}">Previous</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link font-mono">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}<li class="page-item"><a class="page-link history-page-link" href="{{ next_page_url }}">Next</a></li>{% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}
+{% block scripts %}<script src="{% static 'summarizer/js/history.js' %}"></script>{% endblock %}

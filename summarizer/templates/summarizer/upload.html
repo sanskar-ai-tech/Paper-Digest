@@ -1,0 +1,64 @@
+{% extends "summarizer/base.html" %}
+{% load static %}
+{% block title %}Upload Paper · ResearchIQ{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width:960px;">
+  <div class="mb-4">
+    <span class="eyebrow">Document Ingestion</span>
+    <h1 class="h2 mt-1 mb-2">Analyze a New Research Paper</h1>
+    <p class="text-muted mb-0">Upload any academic PDF to run our local extractive NLP pipeline — extracting metadata, sections, structured summary, keywords, and ROUGE evaluation.</p>
+  </div>
+
+  <div class="surface-card mb-4">
+    {% include "summarizer/includes/upload_form.html" with large=True %}
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="surface-card h-100">
+        <span class="kbd-chip mb-2 d-inline-block">01 · Extract</span>
+        <h2 class="h6 mb-1">Layout-Aware PDF Parsing</h2>
+        <p class="small text-muted mb-0">Uses local pdfplumber extraction with two-column detection and first-page font/position metadata parsing.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="surface-card h-100">
+        <span class="kbd-chip mb-2 d-inline-block">02 · Rank</span>
+        <h2 class="h6 mb-1">TF-IDF, TextRank &amp; MMR</h2>
+        <p class="small text-muted mb-0">Combines PageRank graph centrality, TF-IDF salience, cue phrases, and redundancy removal with zero external LLM calls.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="surface-card h-100">
+        <span class="kbd-chip mb-2 d-inline-block">03 · Verify</span>
+        <h2 class="h6 mb-1">Source-Traceable Summary</h2>
+        <p class="small text-muted mb-0">Every extracted sentence links back to its exact character offset inside the original paper, plus ROUGE-1/2/L metrics.</p>
+      </div>
+    </div>
+  </div>
+
+  {% if recent_uploads %}
+  <section>
+    <div class="section-header">
+      <div><h2>Recent Uploads</h2></div>
+      <a class="small" href="{% url 'summarizer:history' %}">View full library →</a>
+    </div>
+    <div class="paper-cards-grid">
+      {% for paper in recent_uploads %}
+      <article class="paper-card">
+        <div class="paper-card-top">
+          <span class="status-pill status-{{ paper.status|lower }}">{{ paper.status|title }}</span>
+          <span class="small text-subtle font-mono">{{ paper.created_at|date:"M j, Y" }}</span>
+        </div>
+        <h3 class="paper-card-title">
+          <a href="{% if paper.status == 'DONE' or paper.status == 'FAILED' %}{% url 'summarizer:result' paper.id %}{% else %}{% url 'summarizer:processing' paper.id %}{% endif %}">{{ paper.title }}</a>
+        </h3>
+        <div class="paper-card-authors">{{ paper.original_filename }}</div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'summarizer/js/upload.js' %}"></script>{% endblock %}

@@ -1,5 +1,6 @@
 from io import BytesIO
 
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
 from summarizer.services.metadata_extractor import extract_metadata
@@ -87,6 +88,7 @@ def test_two_column_pdf_keeps_column_reading_order(tmp_path):
     document.setFont("Helvetica-Bold", 20)
     document.drawString(150, 770, "Full Width Research Title Spanning Both Columns")
     document.setFont("Helvetica", 11)
+    document.drawString(90, 750, "Table 1: Full width comparison across methods")
     for row in range(12):
         y = 740 - row * 24
         document.drawString(60, y, f"LEFTCOL-{row + 1} contains several words")
@@ -99,5 +101,39 @@ def test_two_column_pdf_keeps_column_reading_order(tmp_path):
     text = extracted["pages"][0]["text"]
 
     assert extracted["extraction_success"] is True
+    assert "Full Width Research Title Spanning Both Columns" in text
+    assert "Table 1: Full width comparison across methods" in text
     assert text.index("LEFTCOL-1") < text.index("LEFTCOL-12")
     assert text.index("LEFTCOL-12") < text.index("RIGHTCOL-1")
+
+
+def test_close_glyph_spacing_does_not_join_adjacent_words(tmp_path):
+    buffer = BytesIO()
+    document = canvas.Canvas(buffer)
+    document.setFont("Helvetica", 11)
+    document.drawString(72, 700, "We")
+    next_word_x = 72 + stringWidth("We", "Helvetica", 11) + 1.5
+    document.drawString(next_word_x, 700, "also modify the self-attention")
+    document.save()
+    pdf_path = tmp_path / "close_words.pdf"
+    pdf_path.write_bytes(buffer.getvalue())
+
+    extracted = extract_pdf(str(pdf_path))
+
+    assert "We also modify the self-attention" in extracted["pages"][0]["text"]
+
+
+def test_very_close_glyph_spacing_keeps_word_boundary(tmp_path):
+    buffer = BytesIO()
+    document = canvas.Canvas(buffer)
+    document.setFont("Helvetica", 11)
+    document.drawString(72, 700, "We")
+    next_word_x = 72 + stringWidth("We", "Helvetica", 11) + 0.25
+    document.drawString(next_word_x, 700, "also modify the self-attention")
+    document.save()
+    pdf_path = tmp_path / "very_close_words.pdf"
+    pdf_path.write_bytes(buffer.getvalue())
+
+    extracted = extract_pdf(str(pdf_path))
+
+    assert "We also modify the self-attention" in extracted["pages"][0]["text"]

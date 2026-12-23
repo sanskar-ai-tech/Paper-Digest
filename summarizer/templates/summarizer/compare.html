@@ -1,0 +1,164 @@
+{% extends "summarizer/base.html" %}
+{% block title %}Compare Papers · ResearchIQ{% endblock %}
+{% block content %}
+<header class="mb-4">
+  <span class="eyebrow">Side-by-Side Analysis</span>
+  <h1 class="h2 mt-1 mb-1">Compare Research Papers</h1>
+  <p class="text-muted mb-0">Compare structured extractive summaries, ROUGE metrics, and keyword overlap across 2 to 4 analyzed papers using your real database records.</p>
+</header>
+
+{% if done_papers|length >= 2 %}
+<form class="surface-card mb-4" method="get" action="{% url 'summarizer:compare' %}">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h6 mb-0">Select papers to compare <span class="text-subtle fw-normal">(2 to 4 papers)</span></h2>
+    <button class="btn btn-primary btn-sm" type="submit">Update Comparison</button>
+  </div>
+  <div class="row g-2">
+    {% for paper in done_papers %}
+    <div class="col-md-6 col-xl-4">
+      <label class="d-flex align-items-start gap-2 p-2 rounded border h-100"
+             style="cursor:pointer;border-color:{% if paper.id|stringformat:'s' in selected_id_set %}var(--accent-border){% else %}var(--border-subtle){% endif %}!important;background:{% if paper.id|stringformat:'s' in selected_id_set %}var(--accent-soft){% else %}var(--bg-surface-2){% endif %};">
+        <input class="form-check-input mt-1 compare-checkbox" type="checkbox" name="papers" value="{{ paper.id }}"
+               {% if paper.id|stringformat:'s' in selected_id_set %}checked{% endif %}>
+        <span class="min-w-0">
+          <span class="d-block small fw-semibold text-truncate">{{ paper.title }}</span>
+          <span class="d-block text-subtle" style="font-size:0.72rem;">{{ paper.page_count }} pp · {{ paper.summary.summary_length_setting|title }} · {{ paper.created_at|date:"M j, Y" }}</span>
+        </span>
+      </label>
+    </div>
+    {% endfor %}
+  </div>
+</form>
+
+{% if selected_papers|length >= 2 %}
+<!-- Keyword Similarity Overview -->
+<section class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="surface-card h-100 d-flex flex-column justify-content-center">
+      <span class="stat-label mb-1">Keyword Overlap (Jaccard)</span>
+      <div class="stat-value mb-2">{{ keyword_similarity }}%</div>
+      <div class="progress mb-2"><div class="progress-bar" style="width:{{ keyword_similarity }}%;"></div></div>
+      <span class="small text-subtle">Computed from the extracted RAKE keywords shared across all selected papers.</span>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="surface-card h-100">
+      <h2 class="h6 mb-2">Shared Research Keywords</h2>
+      {% if shared_keywords %}
+      <div class="d-flex flex-wrap gap-1">
+        {% for kw in shared_keywords %}
+        <span class="keyword-chip">{{ kw }}</span>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No exact keyword overlap across all selected papers. Compare their distinct extracted terms below.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- Structured Comparison Matrix -->
+<section class="card overflow-hidden">
+  <div class="compare-table-wrap">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          {% for paper in selected_papers %}
+          <th>
+            <a class="d-block fw-semibold mb-1" href="{% url 'summarizer:result' paper.id %}">{{ paper.title }}</a>
+            <div class="small fw-normal text-subtle">{{ paper.authors|default:"Authors not specified" }}</div>
+            <div class="d-flex flex-wrap gap-1 mt-2">
+              <span class="tag-chip font-mono">{{ paper.page_count }} pp</span>
+              <span class="tag-chip font-mono">{{ paper.word_count }} words</span>
+              <span class="tag-chip">{{ paper.summary.summary_length_setting|title }}</span>
+            </div>
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>ROUGE Scores</td>
+          {% for paper in selected_papers %}
+          <td>
+            {% if paper.summary.rouge_1 %}
+            <div class="meta-kv-list">
+              <div class="meta-kv"><span class="meta-k">ROUGE-1</span><span class="meta-v">{{ paper.summary.rouge_1.f1|floatformat:3 }}</span></div>
+              <div class="meta-kv"><span class="meta-k">ROUGE-2</span><span class="meta-v">{{ paper.summary.rouge_2.f1|floatformat:3 }}</span></div>
+              <div class="meta-kv"><span class="meta-k">ROUGE-L</span><span class="meta-v">{{ paper.summary.rouge_l.f1|floatformat:3 }}</span></div>
+            </div>
+            {% else %}
+            <span class="small text-muted">No extractable abstract</span>
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% for row in comparison_rows %}
+        <tr>
+          <td>{{ row.label }}</td>
+          {% for val in row.values %}
+          <td style="white-space:pre-wrap;">{{ val.text }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+        <tr>
+          <td>Distinct Keywords</td>
+          {% for paper in selected_papers %}
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              {% for pid, kws in unique_keywords.items %}
+                {% if pid == paper.id|stringformat:"s" %}
+                  {% for kw in kws %}
+                  <span class="tag-chip">{{ kw }}</span>
+                  {% empty %}
+                  <span class="small text-muted">All keywords are shared.</span>
+                  {% endfor %}
+                {% endif %}
+              {% endfor %}
+            </div>
+          </td>
+          {% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<div class="surface-card">
+  <div class="history-empty-state">
+    <h2 class="h5">Pick at least 2 papers</h2>
+    <p class="small text-muted mb-0">Select two or more completed papers above and click Update Comparison.</p>
+  </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="surface-card">
+  <div class="history-empty-state">
+    <span class="history-empty-icon" aria-hidden="true">⇄</span>
+    <h2 class="h5 mt-3">Need at least 2 analyzed papers</h2>
+    <p class="small text-muted mb-3">Upload and analyze at least two research papers to unlock side-by-side structured comparison and keyword overlap metrics.</p>
+    <a class="btn btn-primary btn-sm" href="{% url 'summarizer:upload' %}">Upload a Paper</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const boxes = Array.from(document.querySelectorAll(".compare-checkbox"));
+    boxes.forEach(function (box) {
+      box.addEventListener("change", function () {
+        const checked = boxes.filter(function (b) { return b.checked; });
+        if (checked.length > 4) {
+          box.checked = false;
+          if (window.paperDigestToast) {
+            window.paperDigestToast("You can compare up to 4 papers at a time.", "primary");
+          }
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}
